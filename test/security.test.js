@@ -1663,6 +1663,26 @@ describe('a file the baseline commit does not have (--new-files)', () => {
     }
   });
 
+  test('newFiles: "fail" in .flectorc is allowed, while non-"fail" values are still refused', () => {
+    const allowedDir = repoAddingAFile('replicas: 2\n', { newFiles: 'fail' });
+    try {
+      const run = runFlecto(allowedDir, ['ci', 'config/new.yaml', '--snapshot-ref', 'HEAD~1']);
+      assert.equal(run.status, 1);
+      assert.doesNotMatch(run.stderr, /Refusing "newFiles" declared in \.flectorc/);
+    } finally {
+      rmSync(allowedDir, { recursive: true, force: true });
+    }
+
+    const refusedDir = repoAddingAFile('replicas: 2\n', { newFiles: 'ignore' });
+    try {
+      const run = runFlecto(refusedDir, ['ci', 'config/new.yaml', '--snapshot-ref', 'HEAD~1']);
+      assert.equal(run.status, 1);
+      assert.match(run.stderr, /Refusing "newFiles" declared in \.flectorc/);
+    } finally {
+      rmSync(refusedDir, { recursive: true, force: true });
+    }
+  });
+
   test('rejects an unknown mode', () => {
     const dir = repoAddingAFile('replicas: 2\n');
     try {
