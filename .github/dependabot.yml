@@ -1,10 +1,19 @@
 version: 2
 updates:
+  # Monthly, with every minor/patch bump batched into one PR per ecosystem, so
+  # version updates arrive as about two PRs a month instead of a steady trickle.
+  # Majors still get their own PR so one breaking bump does not hold up the rest.
+  # Security updates are not affected: they ignore this schedule and the groups
+  # (no `applies-to: security-updates`) and still open as soon as an advisory lands.
   - package-ecosystem: npm
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
     open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     labels:
       - dependencies
     commit-message:
@@ -28,7 +37,11 @@ updates:
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      actions-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     labels:
       - dependencies
       - ci
