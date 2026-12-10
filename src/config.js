@@ -523,13 +523,21 @@ export function assertSnapshotRefFromCli(effective, cliOverrides) {
   // against, and a rename is a missing file: from .flectorc it would let a pull
   // request move prod.yaml and have every `changed` reported as `added`.
   const flags = { snapshotRef: 'snapshot-ref', snapshotFile: 'snapshot-file', newFiles: 'new-files' };
+  // Each option gets the reason that applies to it: the baseline options can
+  // point the comparison at the change itself, while newFiles decides how a
+  // file missing from the baseline is reported.
+  const baselineReason = 'it chooses the baseline every change is'
+      + ' measured against, so a pull request that edits it decides what counts as changed --'
+      + ' pointing it at "HEAD", or at a file it committed, compares every file against itself'
+      + ' and exits 0.';
+  const newFilesReason = 'a renamed file looks new, so a pull request that renames a file'
+      + ' and sets newFiles can have every "changed" reported as "added", which'
+      + ' --fail-on policy,error does not gate.';
+  const reasons = { snapshotRef: baselineReason, snapshotFile: baselineReason, newFiles: newFilesReason };
   for (const [option, flag] of Object.entries(flags)) {
     if (effective[option] === undefined || cliOverrides[option] !== undefined) continue;
     throw new Error(
-      `Refusing "${option}" declared in .flectorc: it chooses the baseline every change is`
-      + ' measured against, so a pull request that edits it decides what counts as changed --'
-      + ' pointing it at "HEAD", or at a file it committed, compares every file against itself'
-      + ' and exits 0.\n'
+      `Refusing "${option}" declared in .flectorc: ${reasons[option]}\n`
       + `Declared: ${JSON.stringify(effective[option])}\n`
       + `Pass --${flag} on the command line`
       + ' instead, or set FLECTO_ALLOW_RC_BASELINE=1 if this config is trusted.',

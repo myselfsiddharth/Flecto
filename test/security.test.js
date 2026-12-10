@@ -1653,6 +1653,11 @@ describe('a file the baseline commit does not have (--new-files)', () => {
       const run = runFlecto(dir, ['ci', 'config/new.yaml', '--snapshot-ref', 'HEAD~1']);
       assert.equal(run.status, 1);
       assert.match(run.stderr, /Refusing "newFiles" declared in \.flectorc/);
+      // newFiles does not point at a baseline, so its refusal explains the
+      // rename risk instead of the snapshotRef reason (#244).
+      assert.match(run.stderr, /a renamed file looks new/);
+      assert.match(run.stderr, /Pass --new-files on the command line/);
+      assert.doesNotMatch(run.stderr, /HEAD/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
