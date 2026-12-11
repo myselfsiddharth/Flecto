@@ -1674,3 +1674,66 @@ describe('a file the baseline commit does not have (--new-files)', () => {
     }
   });
 });
+
+describe('a baseline that resolves to an empty document is called out (#219)', () => {
+  /**
+   * A repo whose base commit has `app.yaml` with `baseContent`, and whose
+   * working tree has it with `currentContent`.
+   * @param {string} baseContent
+   * @param {string} currentContent
+   * @returns {string}
+   */
+  function repoWithBaseline(baseContent, currentContent) {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'flecto-sec-emptybase-')));
+    const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
+    git('init', '-q', '-b', 'trunk', '.');
+    git('config', 'user.email', 'test@example.com');
+    git('config', 'user.name', 'test');
+    git('config', 'commit.gpgsign', 'false');
+    writeFileSync(join(dir, 'app.yaml'), baseContent, 'utf8');
+    git('add', '-A');
+    git('commit', '-qm', 'base');
+    writeFileSync(join(dir, 'app.yaml'), currentContent, 'utf8');
+    return dir;
+  }
+  const ci = (dir) => runFlecto(dir, ['ci', 'app.yaml', '--snapshot-ref', 'HEAD', '--fail-on', 'policy,error']);
+  const WARNING = /\[warn\] Baseline for "app\.yaml" at HEAD is an empty document/;
+
+  test('warns, names the file and the ref, and leaves the exit code alone', () => {
+    for (const empty of ['', '{}\n']) {
+      const dir = repoWithBaseline(empty, 'pool: 500\ntls: false\n');
+      try {
+        const run = ci(dir);
+        assert.equal(run.status, 0, run.stderr);
+        assert.match(run.stderr, WARNING);
+        assert.match(run.stderr, /Add "added" to --fail-on/);
+        const [entry] = JSON.parse(run.stdout);
+        assert.deepEqual(entry.envelope.changes.map((c) => `${c.type} ${c.path}`).sort(), ['added pool', 'added tls']);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  test('does not warn for an ordinary baseline', () => {
+    const dir = repoWithBaseline('pool: 5\n', 'pool: 500\ntls: false\n');
+    try {
+      const run = ci(dir);
+      assert.equal(run.status, 0, run.stderr);
+      assert.doesNotMatch(run.stderr, /empty document/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('does not warn when the current file is empty too', () => {
+    const dir = repoWithBaseline('', '');
+    try {
+      const run = ci(dir);
+      assert.equal(run.status, 0, run.stderr);
+      assert.doesNotMatch(run.stderr, /empty document/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
