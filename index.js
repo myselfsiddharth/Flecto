@@ -431,6 +431,18 @@ function emptyBaselineLike(after) {
 }
 
 /**
+ * True for a parsed document with nothing in it: `null`, `{}` or `[]`. An
+ * empty file parses to one of these, depending on its format.
+ * @param {unknown} state
+ * @returns {boolean}
+ */
+function isEmptyDocument(state) {
+  if (state === null || state === undefined) return true;
+  if (Array.isArray(state)) return state.length === 0;
+  return typeof state === 'object' && Object.keys(state).length === 0;
+}
+
+/**
  * Resolve symlinks where possible, falling back to the input when the path does
  * not exist on disk.
  *
@@ -1499,6 +1511,18 @@ program
           );
           before = emptyBaselineLike(after);
           isNew = true;
+        } else if (isEmptyDocument(before) && !isEmptyDocument(after)) {
+          // The baseline exists and holds nothing, so the diff below is all
+          // "added". Say so: a run that compared against nothing otherwise
+          // reads the same as a run where nothing changed (#219). A warning
+          // only; the exit code is decided as before.
+          const where = effective.snapshotFile !== undefined
+            ? `in ${effective.snapshotFile}`
+            : effective.snapshotRef ? `at ${effective.snapshotRef}` : 'in the snapshot store';
+          renderWarn(
+            `Baseline for "${relative(cwd, filepath).replaceAll('\\', '/')}" ${where} is an empty document, so every key`
+            + ' reads as "added". Add "added" to --fail-on if this run should gate on them.',
+          );
         }
         const events = diffTrees(before, after, dOpts);
         const rawFindings = await evaluatePolicies(events, {
