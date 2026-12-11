@@ -172,6 +172,30 @@ test('renderPrComment pluralizes finding counts', () => {
   assert.doesNotMatch(body, /warning/u);
 });
 
+test('renderPrComment marks findings as advisory when the check passed', () => {
+  const findings = [
+    { id: 'r1', severity: 'error', path: 'a', message: 'one' },
+    { id: 'r2', severity: 'error', path: 'b', message: 'two' },
+  ];
+  const advisory = /\*Advisory: this run's `--fail-on` does not fail on them\.\*/u;
+
+  const passed = renderPrComment([result('/repo/a.json', [], findings)], { cwd: '/repo', failed: false });
+  assert.match(passed, /✅ \*\*Check passing\*\*/u);
+  assert.match(passed, /\*\*Policy:\*\* 2 errors\. \*Advisory: this run's `--fail-on` does not fail on them\.\*/u);
+
+  const failed = renderPrComment([result('/repo/a.json', [], findings)], { cwd: '/repo', failed: true });
+  assert.match(failed, /\*\*Policy:\*\* 2 errors\.$/mu);
+  assert.doesNotMatch(failed, advisory);
+
+  const unknown = renderPrComment([result('/repo/a.json', [], findings)], { cwd: '/repo' });
+  assert.match(unknown, /\*\*Policy:\*\* 2 errors\.$/mu);
+  assert.doesNotMatch(unknown, advisory);
+
+  const clean = renderPrComment([result('/repo/a.json', [])], { cwd: '/repo', failed: false });
+  assert.match(clean, /\*\*Policy:\*\* no findings\.$/mu);
+  assert.doesNotMatch(clean, advisory);
+});
+
 test('renderPrComment escapes pipes and backticks so tables survive', () => {
   const body = renderPrComment([
     result('/repo/con|fig.yaml', [
