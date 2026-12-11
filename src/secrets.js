@@ -119,8 +119,9 @@ const PLACEHOLDER_RE = /^(?:\$\{[^}]*\}|\$\([A-Za-z_][A-Za-z0-9_]*\)|\{\{[^}]*\}
  * and a hand-built corpus of benign config values: 0 false positives on that
  * corpus; ~5% of random tokens missed (worst at length 24, ~7%). Other
  * corpora can still yield false positives when a value is an opaque public
- * identifier structurally indistinguishable from secret material — e.g. Google
- * Place IDs (ChIJN1t_tDeuEmsRUsoyG83frY4) and IPFS CIDv0 hashes
+ * identifier structurally indistinguishable from secret material. Two such
+ * shapes are excluded by exact pattern: Google Place IDs
+ * (ChIJN1t_tDeuEmsRUsoyG83frY4) and IPFS CIDv0 hashes
  * (QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG). Standard-base64 secrets
  * that contain "/" are always missed by this fallback by construction — the
  * known formats above are what covers those.
@@ -133,6 +134,16 @@ const ENTROPY_MAX_SAME_CASE_RUN = 8;
 const ENTROPY_CHARSET_RE = /^[A-Za-z0-9+=_-]+$/;
 const UUID_RE = /^\{?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}?$/i;
 const INTEGRITY_PREFIX_RE = /^(?:sha1|sha256|sha384|sha512|md5)-/i;
+// Public identifiers that clear every gate above. Both patterns are anchored
+// and kept to the exact shape, so a secret that merely starts the same way is
+// still reported.
+// Google Place ID: base64url of a 20-byte record, always 27 characters. The
+// record's two field markers fix the first four characters ("ChIJ") and the
+// sixteenth ("R", with a multiple-of-four character before it); the final
+// character carries only four bits.
+const GOOGLE_PLACE_ID_RE = /^ChIJ[A-Za-z0-9_-]{10}[AEIMQUYcgkosw048]R[A-Za-z0-9_-]{10}[AEIMQUYcgkosw048]$/;
+// IPFS CIDv0: "Qm" and 44 more base58btc characters (no 0, O, I or l).
+const IPFS_CID_V0_RE = /^Qm[1-9A-HJ-NP-Za-km-z]{44}$/;
 const PRINTABLE_DECODE_RATIO = 0.9;
 
 /**
@@ -216,6 +227,8 @@ function isHighEntropySecret(value) {
   if (maxSameCaseRun(value) >= ENTROPY_MAX_SAME_CASE_RUN) return false;
   if (UUID_RE.test(value)) return false;
   if (INTEGRITY_PREFIX_RE.test(value)) return false;
+  if (GOOGLE_PLACE_ID_RE.test(value)) return false;
+  if (IPFS_CID_V0_RE.test(value)) return false;
   if (shannonEntropy(value) < ENTROPY_MIN_BITS) return false;
   if (decodesToPrintableText(value)) return false;
   return true;
