@@ -327,7 +327,7 @@ describe('flecto mcp over real stdio (#140)', () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
     mkdirSync(join(dir, 'config'), { recursive: true });
     writeFileSync(join(dir, 'config', 'prod.yaml'), headContent, 'utf8');
-    execFileSync('git', ['init', '-q'], { cwd: dir });
+    execFileSync('git', ['init', '-q', '-b', 'trunk'], { cwd: dir });
     execFileSync('git', ['-c', 'user.email=t@t.t', '-c', 'user.name=t', 'add', '-A'], { cwd: dir });
     execFileSync('git', ['-c', 'user.email=t@t.t', '-c', 'user.name=t', 'commit', '-qm', 'base'], { cwd: dir });
     writeFileSync(join(dir, 'config', 'prod.yaml'), workingContent, 'utf8');
