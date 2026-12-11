@@ -761,7 +761,7 @@ describe('the baseline ref cannot be chosen or weaponized from .flectorc (#121)'
   function repoWithHostileCommit(rc) {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'flecto-sec-ref-')));
     const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
-    git('init', '-q', '.');
+    git('init', '-q', '-b', 'trunk', '.');
     git('config', 'user.email', 'test@example.com');
     git('config', 'user.name', 'test');
     git('config', 'commit.gpgsign', 'false');
@@ -850,7 +850,7 @@ describe('the baseline ref cannot be chosen or weaponized from .flectorc (#121)'
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'flecto-sec-shadow-')));
     const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
     try {
-      git('init', '-q', '.');
+      git('init', '-q', '-b', 'trunk', '.');
       git('config', 'user.email', 'test@example.com');
       git('config', 'user.name', 'test');
       git('config', 'commit.gpgsign', 'false');
@@ -971,7 +971,7 @@ describe('the baseline ref cannot be chosen or weaponized from .flectorc (#121)'
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'flecto-sec-extref-')));
     const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
     try {
-      git('init', '-q', '.');
+      git('init', '-q', '-b', 'trunk', '.');
       git('config', 'user.email', 'test@example.com');
       git('config', 'user.name', 'test');
       git('config', 'commit.gpgsign', 'false');
@@ -1058,7 +1058,7 @@ describe('the baseline ref cannot be chosen or weaponized from .flectorc (#121)'
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'flecto-sec-link-')));
     const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
     try {
-      git('init', '-q', '.');
+      git('init', '-q', '-b', 'trunk', '.');
       git('config', 'user.email', 'test@example.com');
       git('config', 'user.name', 'test');
       git('config', 'commit.gpgsign', 'false');
@@ -1085,7 +1085,7 @@ describe('the baseline ref cannot be chosen or weaponized from .flectorc (#121)'
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'flecto-sec-linkbase-')));
     const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
     try {
-      git('init', '-q', '.');
+      git('init', '-q', '-b', 'trunk', '.');
       git('config', 'user.email', 'test@example.com');
       git('config', 'user.name', 'test');
       git('config', 'commit.gpgsign', 'false');
@@ -1113,7 +1113,7 @@ describe('the baseline ref cannot be chosen or weaponized from .flectorc (#121)'
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'flecto-sec-linksub-')));
     const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
     try {
-      git('init', '-q', '.');
+      git('init', '-q', '-b', 'trunk', '.');
       git('config', 'user.email', 'test@example.com');
       git('config', 'user.name', 'test');
       git('config', 'commit.gpgsign', 'false');
@@ -1557,7 +1557,7 @@ describe('a file the baseline commit does not have (--new-files)', () => {
   function repoAddingAFile(newContent, rc = null) {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'flecto-sec-newfile-')));
     const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8' });
-    git('init', '-q', '.');
+    git('init', '-q', '-b', 'trunk', '.');
     git('config', 'user.email', 'test@example.com');
     git('config', 'user.name', 'test');
     git('config', 'commit.gpgsign', 'false');
