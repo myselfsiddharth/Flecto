@@ -104,6 +104,31 @@ describe('value-based secret detection', () => {
     });
   }
 
+  test('leaves Google Place IDs and IPFS CIDv0 hashes alone (#218)', () => {
+    for (const value of [
+      'ChIJN1t_tDeuEmsRUsoyG83frY4',
+      'ChIJ2eUgeAK6j4ARbn5u_wAGqWA',
+      'QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG',
+      'QmT78zSuBmuS4z925WZfrqQ1qHaJ56DQaTfyMUF7F8ff5o',
+    ]) {
+      assert.equal(detectSecretKind(value), null, `expected ${value} to be left alone`);
+      assert.equal(redactSecretString(value), value);
+    }
+  });
+
+  test('still flags secrets that only resemble a Place ID or a CIDv0 (#218)', () => {
+    for (const value of [
+      'ChIJN1t_tDeuEmsXUsoyG83frY4', // right prefix and length, wrong field marker
+      'ChIJN1t_tDeuEmsRUsoyG83frY5', // last character carries bits a Place ID cannot
+      'ChIJN1t_tDeuEmsRUsoyG83frY4x9', // a Place ID with more appended
+      'QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbd0', // "0" is not base58btc
+      'QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG7', // 47 characters
+      'QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPb', // 44 characters
+    ]) {
+      assert.equal(detectSecretKind(value), 'high-entropy', `expected ${value} to be flagged`);
+    }
+  });
+
   test('ignores short opaque strings', () => {
     for (const value of ['aB3dE5fG7hJ9', 'Xq7vN2pLm9TzR4wY', 'Zr8Kd2Qw7Lm4Xp9Nb6Vc3H']) {
       assert.equal(looksLikeSecret(value), false, `expected ${value} (${value.length} chars) to be ignored`);
