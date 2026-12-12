@@ -536,6 +536,7 @@ export function assertSnapshotRefFromCli(effective, cliOverrides) {
   const reasons = { snapshotRef: baselineReason, snapshotFile: baselineReason, newFiles: newFilesReason };
   for (const [option, flag] of Object.entries(flags)) {
     if (effective[option] === undefined || cliOverrides[option] !== undefined) continue;
+    // `fail` is already the safe default, so writing it in .flectorrc cannot loosen the gate.
     if (option === 'newFiles' && effective[option] === 'fail') continue;
     throw new Error(
       `Refusing "${option}" declared in .flectorc: ${reasons[option]}\n`

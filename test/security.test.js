@@ -1669,6 +1669,7 @@ describe('a file the baseline commit does not have (--new-files)', () => {
       const run = runFlecto(allowedDir, ['ci', 'config/new.yaml', '--snapshot-ref', 'HEAD~1']);
       assert.equal(run.status, 1);
       assert.doesNotMatch(run.stderr, /Refusing "newFiles" declared in \.flectorc/);
+      assert.match(run.stderr, /is not in HEAD~1/);
     } finally {
       rmSync(allowedDir, { recursive: true, force: true });
     }
