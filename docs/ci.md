@@ -357,6 +357,10 @@ tab; a comment on the PR is not.
 | `config/prod.yaml` | `logging.debug` | `dangerous-toggle-enabled` (`default`) | Potentially dangerous toggle enabled. |
 ```
 
+When the check passes but there are findings, because `--fail-on` does not
+include them, the **Policy** line ends with *Advisory: this run's `--fail-on`
+does not fail on them.* so a green check above errors is not read as a bug.
+
 The first line is a hidden marker, `<!-- flecto:pr-comment -->`. When posting is
 enabled, Flecto looks for that marker in the PR's existing comments and edits
 the one it finds, so a ten-push PR keeps **one** comment instead of ten. The
