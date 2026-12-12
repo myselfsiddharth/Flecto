@@ -198,13 +198,17 @@ export function renderPrComment(results, options = {}) {
     );
   }
 
+  // A passing check above findings reads like a bug; say the findings did not gate this run.
+  const advisory = options.failed === false
+    ? ' *Advisory: this run\'s `--fail-on` does not fail on them.*'
+    : '';
   lines.push('');
   lines.push(totalFindings === 0
     ? '**Policy:** no findings.'
     : `**Policy:** ${SEVERITY_ORDER
       .filter((severity) => severityCounts[severity] > 0)
       .map((severity) => plural(severityCounts[severity], SEVERITY_NOUNS[severity]))
-      .join(', ')}.`);
+      .join(', ')}.${advisory}`);
 
   if (totalFindings > 0) {
     lines.push('', '### Policy findings');
