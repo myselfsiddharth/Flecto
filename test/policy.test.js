@@ -364,6 +364,27 @@ describe('policy engine', () => {
     assert.ok(findings.every((finding) => finding.pack === 'compose'));
   });
 
+  test('Compose bind rules also fire on volumes keyed by mount target (#247)', async () => {
+    const findings = await evaluatePolicies([
+      { type: 'changed', path: 'services.app.volumes["/var/run/docker.sock"]', before: '/tmp/docker.sock:/var/run/docker.sock', after: '/var/run/docker.sock:/var/run/docker.sock' },
+      { type: 'changed', path: 'services.app.volumes["/etc"]', before: '/srv/etc:/etc', after: '/etc:/etc:ro' },
+      { type: 'added', path: 'services.app.volumes["/host"].source', after: '/var/lib' },
+    ], { policies: ['compose'] });
+    assert.deepEqual(findings.map((finding) => finding.id), [
+      'compose-docker-socket-bind',
+      'compose-sensitive-host-bind',
+      'compose-sensitive-host-bind',
+    ]);
+  });
+
+  test('Compose bind rules ignore other fields of a keyed volume (#247)', async () => {
+    const findings = await evaluatePolicies([
+      { type: 'added', path: 'services.app.volumes["/etc"].target', after: '/etc' },
+      { type: 'added', path: 'services.app.volumes[/etc]', after: '/etc:/etc' },
+    ], { policies: ['compose'] });
+    assert.deepEqual(findings, []);
+  });
+
   test('flags Node runtime engine removal, TLS bypass, and debug flags', async () => {
     const findings = await evaluatePolicies([
       { type: 'removed', path: 'engines.node', before: '>=18' },

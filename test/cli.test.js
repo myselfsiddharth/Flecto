@@ -647,7 +647,7 @@ test('ci mode reads git snapshot refs for paths with spaces', () => {
     mkdirSync(nested, { recursive: true });
     writeFileSync(file, JSON.stringify({ limit: 1 }, null, 2), 'utf8');
 
-    assert.equal(spawnSync('git', ['init'], { cwd: dir, encoding: 'utf8' }).status, 0);
+    assert.equal(spawnSync('git', ['init', '-b', 'trunk'], { cwd: dir, encoding: 'utf8' }).status, 0);
     assert.equal(spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: dir, encoding: 'utf8' }).status, 0);
     assert.equal(spawnSync('git', ['config', 'user.name', 'Flecto Test'], { cwd: dir, encoding: 'utf8' }).status, 0);
     assert.equal(spawnSync('git', ['add', '.'], { cwd: dir, encoding: 'utf8' }).status, 0);
@@ -690,7 +690,7 @@ test('ci mode reads git snapshot refs when run from a subdirectory', () => {
     mkdirSync(nested, { recursive: true });
     writeFileSync(file, JSON.stringify({ limit: 1 }, null, 2), 'utf8');
 
-    assert.equal(spawnSync('git', ['init'], { cwd: dir, encoding: 'utf8' }).status, 0);
+    assert.equal(spawnSync('git', ['init', '-b', 'trunk'], { cwd: dir, encoding: 'utf8' }).status, 0);
     assert.equal(spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: dir, encoding: 'utf8' }).status, 0);
     assert.equal(spawnSync('git', ['config', 'user.name', 'Flecto Test'], { cwd: dir, encoding: 'utf8' }).status, 0);
     assert.equal(spawnSync('git', ['add', '.'], { cwd: dir, encoding: 'utf8' }).status, 0);
