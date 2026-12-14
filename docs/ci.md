@@ -55,6 +55,11 @@ one.
 An unresolved ref is an error, not an empty baseline — otherwise a bad ref would
 silently report "no changes" and pass every build.
 
+A ref that resolves to an empty file is not an error, but it is called out: when
+the baseline is an empty document and the current file is not, `flecto ci` prints
+a warning that every key reads as `added`. The exit code is unchanged; add
+`added` to `--fail-on` if such a run should fail.
+
 > Don't glob into `--snapshot-ref`. Each `--snapshot` run writes both a stable
 > `<hash>.json` and a timestamped history file, so `.flecto-snapshots/*.json`
 > expands to several paths — the first becomes the ref and the rest are parsed as
