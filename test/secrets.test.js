@@ -331,6 +331,8 @@ describe('which keys name a credential (#248)', () => {
       'ingress.tlsSecretName', 'imagePullSecrets[0].name', 'volumes[0].secret.defaultMode',
       'serviceAccountToken.audience', 'serviceAccountToken.expirationSeconds', 'prometheus.bearerTokenFile',
       'config.data.LOG_LEVEL', 'services.api.environment.PORT',
+      // A Compose mount target is a container path, not a key name (#283).
+      'services.app.volumes["/run/secrets/api_token"]', 'services.app.volumes["/run/secrets/db_password"].source',
     ]) {
       assert.equal(looksLikeSecretPath(path), false, path);
     }

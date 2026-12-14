@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import {
   evaluatePolicies, highestSeverity, mergeFindings, loadPack, listBuiltinPackIds,
 } from '../src/policy.js';
+import { diffTrees } from '../src/differ.js';
+import { parseContent } from '../src/parser.js';
 
 async function evaluateCustomPack(rules, changes) {
   const cwd = mkdtempSync(join(tmpdir(), 'flecto-policy-'));
@@ -374,6 +376,44 @@ describe('policy engine', () => {
       'compose-docker-socket-bind',
       'compose-sensitive-host-bind',
       'compose-sensitive-host-bind',
+    ]);
+  });
+
+  test('Compose bind rules fire on volumes the differ keys by mount target, from YAML (#283)', async () => {
+    const before = [
+      'services:',
+      '  app:',
+      '    image: app:1',
+      '    volumes:',
+      '      - ./src:/app/src',
+      '      - ./data:/app/data',
+      '      - type: bind',
+      '        source: ./config',
+      '        target: /host',
+      '',
+    ].join('\n');
+    const after = [
+      'services:',
+      '  app:',
+      '    image: app:1',
+      '    volumes:',
+      '      - ./data:/app/data',
+      '      - /var/run/docker.sock:/var/run/docker.sock',
+      '      - type: bind',
+      '        source: /etc',
+      '        target: /host',
+      '',
+    ].join('\n');
+    const events = diffTrees(parseContent('docker-compose.yml', before), parseContent('docker-compose.yml', after));
+    assert.deepEqual(events.map((e) => `${e.type} ${e.path}`).sort(), [
+      'added services.app.volumes["/var/run/docker.sock"]',
+      'changed services.app.volumes["/host"].source',
+      'removed services.app.volumes["/app/src"]',
+    ]);
+    const findings = await evaluatePolicies(events, { policies: ['compose'] });
+    assert.deepEqual(findings.map((finding) => [finding.id, finding.path]), [
+      ['compose-docker-socket-bind', 'services.app.volumes["/var/run/docker.sock"]'],
+      ['compose-sensitive-host-bind', 'services.app.volumes["/host"].source'],
     ]);
   });
 

@@ -7,6 +7,30 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- **Compose service `volumes` diff by mount target, so removing one mount is one
+  removal** ([#283]). A real pull request that removed the first of three
+  mounts read as `changed volumes[0]`, `changed volumes[1]` and `removed
+  volumes[2]`, each change pairing two unrelated mounts. It now reads as
+  `removed volumes["/app/src"]`. Short items are keyed by their container path
+  (`./src:/app/src:ro`, `named:/data`, an anonymous `/data`, and a Windows source
+  such as `C:\src:/app/src`), long-form items by `target`, so a changed source is
+  `volumes["/app/src"].source`. Only lists at `services.<name>.volumes` count,
+  and only when every item parses and every target is unique; anything else
+  keeps the position diff, and `--no-array-id` turns it off. Kubernetes
+  `spec.volumes` is unchanged.
+
+  Paths for these lists change from `volumes[2]` to
+  `volumes["/var/run/docker.sock"]`. Custom packs, suppressions and baselines
+  that match `volumes\[\d+\]` stop matching them; the built-in `compose` rules
+  match both forms since [#281]. A mount target is not read as a key name when
+  deciding what to mask, so `volumes["/run/secrets/api_token"]` is not treated
+  as a secret.
+
+[#281]: https://github.com/myselfsiddharth/Flecto/pull/281
+[#283]: https://github.com/myselfsiddharth/Flecto/issues/283
+
 ## [4.4.3] - 2026-11-11
 
 ### Fixed

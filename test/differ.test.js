@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { diffTrees } from '../src/differ.js';
+import { composeVolumeTarget, diffTrees } from '../src/differ.js';
 
 // Helper: assert a single event exists with matching fields
 function assertEvent(events, expected) {
@@ -496,5 +496,89 @@ describe('KEY=VALUE lists are keyed by KEY (#226)', () => {
     const before = { env: [{ name: 'A', value: '1' }] };
     const after = { env: [{ name: 'N', value: '0' }, { name: 'A', value: '2' }] };
     assert.deepEqual(paths(diffTrees(before, after)), ['added env["N"]', 'changed env["A"].value']);
+  });
+});
+
+describe('Compose service volumes are keyed by mount target (#283)', () => {
+  const paths = (events) => events.map((e) => `${e.type} ${e.path}`).sort();
+  const compose = (volumes) => ({ services: { app: { image: 'app:1', volumes } } });
+
+  test('one removed mount is one removal, not every later mount changed', () => {
+    // pavlof01/jslab#58
+    const before = compose(['./src:/app/src', './data:/app/data', '/var/run/docker.sock:/var/run/docker.sock']);
+    const after = compose(['./data:/app/data', '/var/run/docker.sock:/var/run/docker.sock']);
+    assert.deepEqual(paths(diffTrees(before, after)), ['removed services.app.volumes["/app/src"]']);
+  });
+
+  test('each short and long form is keyed by its target', () => {
+    assert.equal(composeVolumeTarget('./src:/app/src'), '/app/src');
+    assert.equal(composeVolumeTarget('./src:/app/src:ro'), '/app/src');
+    assert.equal(composeVolumeTarget('./src:/app/src:ro,z'), '/app/src');
+    assert.equal(composeVolumeTarget('named:/data'), '/data');
+    assert.equal(composeVolumeTarget('/data'), '/data');
+    assert.equal(composeVolumeTarget({ type: 'bind', source: './src', target: '/app/src' }), '/app/src');
+    assert.equal(composeVolumeTarget('C:\\src:/app/src'), '/app/src');
+    assert.equal(composeVolumeTarget('C:/src:/app/src:ro'), '/app/src');
+  });
+
+  test('items that are not a mount do not parse', () => {
+    for (const item of ['/data:ro', 'data', '', 'a:/b:c:d', './x:/y:r o', 'C:\\data', { source: './x' }, { target: '' }, 42, null]) {
+      assert.equal(composeVolumeTarget(item), null, JSON.stringify(item));
+    }
+  });
+
+  test('a changed mount is reported under its target, also for the long form', () => {
+    const short = diffTrees(compose(['./a:/app:ro', '/cache']), compose(['/cache', './a:/app']));
+    assert.deepEqual(short.map((e) => [e.type, e.path, e.before, e.after]), [
+      ['changed', 'services.app.volumes["/app"]', './a:/app:ro', './a:/app'],
+    ]);
+    const long = diffTrees(
+      compose([{ type: 'bind', source: './src', target: '/app/src' }, '/cache']),
+      compose(['/cache', { type: 'bind', source: '/var/run/docker.sock', target: '/app/src' }]),
+    );
+    assert.deepEqual(paths(long), ['changed services.app.volumes["/app/src"].source']);
+  });
+
+  test('short and long forms can be mixed, and a Windows source keeps its drive', () => {
+    const before = compose(['C:\\src:/app/src', { type: 'volume', source: 'data', target: '/data' }]);
+    const after = compose([{ type: 'volume', source: 'data', target: '/data' }]);
+    assert.deepEqual(paths(diffTrees(before, after)), ['removed services.app.volumes["/app/src"]']);
+  });
+
+  test('duplicate targets or an item that does not parse fall back to positions', () => {
+    assert.deepEqual(
+      paths(diffTrees(compose(['./a:/x', './b:/x']), compose(['./b:/x']))),
+      ['changed services.app.volumes[0]', 'removed services.app.volumes[1]'],
+    );
+    assert.deepEqual(
+      paths(diffTrees(compose(['./a:/a', '/b']), compose(['/b', 'oops']))),
+      ['changed services.app.volumes[0]', 'changed services.app.volumes[1]'],
+    );
+  });
+
+  test('a service name with dots is still a Compose service', () => {
+    const events = diffTrees(
+      { services: { 'web.api': { volumes: ['./a:/a', './b:/b'] } } },
+      { services: { 'web.api': { volumes: ['./b:/b'] } } },
+    );
+    assert.deepEqual(paths(events), ['removed services.web.api.volumes["/a"]']);
+  });
+
+  test('lists called volumes outside Compose services keep their diff', () => {
+    // Kubernetes Pod volumes are objects keyed by name, as before.
+    const pod = (volumes) => ({ spec: { volumes } });
+    assert.deepEqual(
+      paths(diffTrees(pod([{ name: 'a', emptyDir: {} }, { name: 'b', emptyDir: {} }]), pod([{ name: 'b', emptyDir: {} }]))),
+      ['removed spec.volumes["a"]'],
+    );
+    assert.deepEqual(
+      paths(diffTrees({ volumes: ['./a:/a', './b:/b'] }, { volumes: ['./b:/b'] })),
+      ['changed volumes[0]', 'removed volumes[1]'],
+    );
+  });
+
+  test('--no-array-id turns it off', () => {
+    const events = diffTrees(compose(['./a:/a', './b:/b']), compose(['./b:/b']), { arrayIdentity: false });
+    assert.deepEqual(paths(events), ['changed services.app.volumes[0]', 'removed services.app.volumes[1]']);
   });
 });
