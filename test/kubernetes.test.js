@@ -516,7 +516,7 @@ test('ci gates a committed rendered manifest against a git ref', () => {
 
   try {
     copyFileSync(join(FIXTURES, 'baseline.yaml'), rendered);
-    assert.equal(spawnSync('git', ['init'], { cwd: dir, encoding: 'utf8' }).status, 0);
+    assert.equal(spawnSync('git', ['init', '-b', 'trunk'], { cwd: dir, encoding: 'utf8' }).status, 0);
     assert.equal(spawnSync('git', ['config', 'user.email', 'test@example.com'], { cwd: dir, encoding: 'utf8' }).status, 0);
     assert.equal(spawnSync('git', ['config', 'user.name', 'Flecto Test'], { cwd: dir, encoding: 'utf8' }).status, 0);
     assert.equal(spawnSync('git', ['add', '.'], { cwd: dir, encoding: 'utf8' }).status, 0);

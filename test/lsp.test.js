@@ -219,7 +219,7 @@ describe('protocol', () => {
 function repo(files = {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'flecto-lsp-')));
   const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
-  git('init', '-q');
+  git('init', '-q', '-b', 'trunk');
   git('config', 'user.email', 'test@example.com');
   git('config', 'user.name', 'test');
   writeFileSync(join(dir, 'prod.yaml'), 'db:\n  pool_size: 5\n  password: hunter2hunter2\ndebug: false\n');
