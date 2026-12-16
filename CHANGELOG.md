@@ -24,7 +24,10 @@ The format is based on [Keep a Changelog], and this project adheres to
   Paths for these lists change from `volumes[2]` to
   `volumes["/var/run/docker.sock"]`. Custom packs, suppressions and baselines
   that match `volumes\[\d+\]` stop matching them; the built-in `compose` rules
-  match both forms since [#281]. A mount target is not read as a key name when
+  match both forms since [#281]. The `compose` pack now also looks inside a
+  mount or service that is added whole, as the `kubernetes` pack does, so a
+  long-form Docker socket or `/etc` mount, or a new `privileged: true` service,
+  produces a finding it didn't before. A mount target is not read as a key name when
   deciding what to mask, so `volumes["/run/secrets/api_token"]` is not treated
   as a secret.
 

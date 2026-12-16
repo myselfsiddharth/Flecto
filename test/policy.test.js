@@ -417,6 +417,45 @@ describe('policy engine', () => {
     ]);
   });
 
+  describe('the compose pack looks inside a mount or service added whole (#285)', () => {
+    const compose = (body) => `services:\n  app:\n    image: app:1\n${body}`;
+    const findings = async (before, after) => {
+      const events = diffTrees(parseContent('docker-compose.yml', before), parseContent('docker-compose.yml', after));
+      return (await evaluatePolicies(events, { policies: ['compose'] })).map((finding) => finding.id);
+    };
+    const longForm = (source, target) => `      - type: bind\n        source: ${source}\n        target: ${target}\n`;
+
+    test('a long-form mount retargeted to the Docker socket', async () => {
+      assert.deepEqual(
+        await findings(compose(`    volumes:\n${longForm('./cfg', '/cfg')}`), compose(`    volumes:\n${longForm('/var/run/docker.sock', '/var/run/docker.sock')}`)),
+        ['compose-docker-socket-bind'],
+      );
+    });
+
+    test('a long-form socket mount inserted before an existing one', async () => {
+      assert.deepEqual(
+        await findings(
+          compose(`    volumes:\n${longForm('./cfg', '/cfg')}`),
+          compose(`    volumes:\n${longForm('/var/run/docker.sock', '/var/run/docker.sock')}${longForm('./cfg', '/cfg')}`),
+        ),
+        ['compose-docker-socket-bind'],
+      );
+    });
+
+    test('a long-form mount retargeted to /etc', async () => {
+      assert.deepEqual(
+        await findings(compose(`    volumes:\n${longForm('./cfg', '/cfg')}`), compose(`    volumes:\n${longForm('/etc', '/host-etc')}`)),
+        ['compose-sensitive-host-bind'],
+      );
+    });
+
+    test('a whole new privileged service fires, and an unprivileged one does not', async () => {
+      const base = compose('');
+      assert.deepEqual(await findings(base, `${base}  ops:\n    image: ops:1\n    privileged: true\n`), ['compose-privileged-service']);
+      assert.deepEqual(await findings(base, `${base}  ops:\n    image: ops:1\n    privileged: false\n`), []);
+    });
+  });
+
   test('Compose bind rules ignore other fields of a keyed volume (#247)', async () => {
     const findings = await evaluatePolicies([
       { type: 'added', path: 'services.app.volumes["/etc"].target', after: '/etc' },
