@@ -73,6 +73,25 @@ describe('YAML', () => {
     assert.equal(at('a.yaml', manifest, 'spec.args["--openssl"]').text, '--openssl=/usr/bin/openssl');
   });
 
+  test('a Compose volume resolves by its mount target, in both forms (#283)', () => {
+    const compose = [
+      'services:',
+      '  app:',
+      '    volumes:',
+      '      - ./src:/app/src',
+      '      - type: bind',
+      '        source: /var/run/docker.sock',
+      '        target: /var/run/docker.sock',
+      '',
+    ].join('\n');
+    const short = at('docker-compose.yml', compose, 'services.app.volumes["/app/src"]');
+    assert.equal(short.text, './src:/app/src');
+    assert.equal(short.precision, 'exact');
+    const long = at('docker-compose.yml', compose, 'services.app.volumes["/var/run/docker.sock"].source');
+    assert.equal(long.text, 'source: /var/run/docker.sock');
+    assert.equal(long.precision, 'exact');
+  });
+
   test('a merged-in key anchors at the merge, an alias at its own key', () => {
     const merged = at('a.yaml', doc, 'use.k');
     assert.equal(merged.precision, 'merge');

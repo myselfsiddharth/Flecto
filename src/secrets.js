@@ -419,11 +419,17 @@ function pathKeys(path) {
   const keys = [];
   for (const match of path.matchAll(/\["((?:[^"\\]|\\.)*)"\]|\[[^\]]*\]|([^.[\]]+)/g)) {
     if (match[1] !== undefined) {
+      let key;
       try {
-        keys.push(JSON.parse(`"${match[1]}"`));
+        key = JSON.parse(`"${match[1]}"`);
       } catch {
-        keys.push(match[1]);
+        key = match[1];
       }
+      // A Compose service's volumes are keyed by mount target (#283). A
+      // container path such as `/run/secrets/api_token` is not a key name, and
+      // like a list index it says nothing about whether the value is a secret.
+      if (keys[0] === 'services' && keys.length >= 3 && keys.at(-1) === 'volumes' && key.startsWith('/')) continue;
+      keys.push(key);
     } else if (match[2] !== undefined) {
       keys.push(match[2]);
     }
