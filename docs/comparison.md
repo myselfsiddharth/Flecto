@@ -187,7 +187,7 @@ not worth reading:
 - uses: bridgecrewio/checkov-action@v12      # or aquasecurity/trivy-action
 
 # Change review: what did this pull request do, and is it dangerous?
-- uses: myselfsiddharth/Flecto/.github/actions/flecto-pr-risk@v4.1.0
+- uses: myselfsiddharth/Flecto/.github/actions/flecto-pr-risk@v4.4.3
   with:
     terraform-plan: plan.json
 ```

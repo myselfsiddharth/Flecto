@@ -71,7 +71,7 @@ still read as a file, because git's ref format cannot produce those shapes.
 **Using the bundled Action?** It gained a `snapshot-file:` input:
 
 ```yaml
-- uses: myselfsiddharth/Flecto/.github/actions/flecto-ci@v4
+- uses: myselfsiddharth/Flecto/.github/actions/flecto-ci@v4.4.3
   with:
     snapshot-file: snapshots/base.json   # instead of snapshot-ref:
 ```
