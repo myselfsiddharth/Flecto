@@ -7,10 +7,20 @@ The format is based on [Keep a Changelog], and this project adheres to
 
 ## [Unreleased]
 
+## [4.4.3] - 2026-12-29
+
+### Security
+
+- **js-yaml 4.3.3** ([#284]). The upstream release limits string length when
+  converting array keys to strings, which could otherwise be used to slow a
+  parse down. Flecto parses YAML from the pull request it is checking, so the
+  update is worth taking.
+
 ### Changed
 
 - **Compose service `volumes` diff by mount target, so removing one mount is one
-  removal** ([#283]). A real pull request that removed the first of three
+  removal** ([#283], by [@DYYKARE](https://github.com/DYYKARE) in [#281] and
+  [#285]). A real pull request that removed the first of three
   mounts read as `changed volumes[0]`, `changed volumes[1]` and `removed
   volumes[2]`, each change pairing two unrelated mounts. It now reads as
   `removed volumes["/app/src"]`. Short items are keyed by their container path
@@ -32,11 +42,34 @@ The format is based on [Keep a Changelog], and this project adheres to
   as a secret.
 
 [#281]: https://github.com/myselfsiddharth/Flecto/pull/281
+[#285]: https://github.com/myselfsiddharth/Flecto/pull/285
 [#283]: https://github.com/myselfsiddharth/Flecto/issues/283
 
-## [4.4.3] - 2026-11-11
-
 ### Fixed
+
+- **`newFiles: "fail"` is accepted from `.flectorc`** ([#273], fixed by
+  [@Divyanshgupta2580](https://github.com/Divyanshgupta2580) in [#275]).
+  `fail` is already the default, so writing it down cannot loosen the gate.
+  Every other value is still refused from `.flectorc`, and the refusal now says
+  why ([#244], fixed by [@nova-loop](https://github.com/nova-loop) in [#272]):
+  a renamed file looks new, so `added` would turn each `changed` key into an
+  `added` one.
+
+- **`flecto ci` warns when the baseline is an empty document** ([#219], fixed
+  by [@DYYKARE](https://github.com/DYYKARE) in [#282]). Every key then reads
+  as `added`, so a run against nothing looked the same as a run where nothing
+  changed. The warning names the baseline and suggests adding `added` to
+  `--fail-on`. The exit code is unchanged.
+
+- **The PR comment says when findings did not fail the check** ([#245], fixed
+  by [@nova-loop](https://github.com/nova-loop) in [#276]). A passing check
+  above a list of findings read like a bug; the comment now adds that this
+  run's `--fail-on` does not fail on them.
+
+- **Google Place IDs and IPFS CIDv0 hashes are no longer reported as secrets**
+  ([#218], fixed by [@DYYKARE](https://github.com/DYYKARE) in [#280]). Both are
+  public identifiers that cleared the high-entropy check
+  (`ChIJN1t_tDeuEmsRUsoyG83frY4`, `QmYwAPJzv5CZsnA625s3Xf2nemtYgPpHdWEz79ojWnPbdG`).
 
 - **The PR comment marks a file that is new in this PR** ([#246], fixed by
   [@Adityaaop](https://github.com/Adityaaop) in [#259]). With `--new-files
@@ -54,6 +87,17 @@ The format is based on [Keep a Changelog], and this project adheres to
 [#249]: https://github.com/myselfsiddharth/Flecto/pull/249
 [#246]: https://github.com/myselfsiddharth/Flecto/issues/246
 [#259]: https://github.com/myselfsiddharth/Flecto/pull/259
+[#218]: https://github.com/myselfsiddharth/Flecto/issues/218
+[#219]: https://github.com/myselfsiddharth/Flecto/issues/219
+[#244]: https://github.com/myselfsiddharth/Flecto/issues/244
+[#245]: https://github.com/myselfsiddharth/Flecto/issues/245
+[#272]: https://github.com/myselfsiddharth/Flecto/pull/272
+[#273]: https://github.com/myselfsiddharth/Flecto/issues/273
+[#275]: https://github.com/myselfsiddharth/Flecto/pull/275
+[#276]: https://github.com/myselfsiddharth/Flecto/pull/276
+[#280]: https://github.com/myselfsiddharth/Flecto/pull/280
+[#282]: https://github.com/myselfsiddharth/Flecto/pull/282
+[#284]: https://github.com/myselfsiddharth/Flecto/pull/284
 
 ## [4.4.2] - 2026-10-11
 
