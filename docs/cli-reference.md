@@ -83,6 +83,8 @@ flecto ci "config/**/*.yaml" --snapshot-ref HEAD~1 --fail-on "policy,error"
 | `-p, --profile <name>` | — | Use a profile from `.flectorc` (else `FLECTO_PROFILE`) |
 | `--snapshot-ref <ref>` | local snapshot | Baseline git revision. A value that is unambiguously a path (absolute, `./`, `../`) is read as a snapshot file instead |
 | `--snapshot-file <path>` | — | Baseline snapshot file, never consulted as a git revision |
+| `--snapshot-store <id>` | `local` | Select the snapshot store to read |
+| `--snapshot-dir <path>` | store default | Override the snapshot store directory |
 | `--new-files <mode>` | `fail` | A target the `--snapshot-ref` commit does not have: `fail` stops the run; `added` reports every key as added and still runs policies. In `.flectorc`, `fail` is accepted and every other value is refused, because a renamed file looks new and would turn each `changed` into an `added` |
 | `--format <type>` | `json` | `json`, `ndjson`, `sarif`, `github-annotations`, or `pr-comment`. **No `human`** — `ci`'s output is meant to be read by a machine. To read a run yourself use `pr-comment`, which renders the same report as markdown |
 | `--pr-comment-post` | off | With `--format pr-comment`, upsert the sticky comment on the PR |
@@ -98,6 +100,7 @@ flecto ci "config/**/*.yaml" --snapshot-ref HEAD~1 --fail-on "policy,error"
 | `--array-ignore-order` | off | Treat array order as insignificant |
 | `--mask-secrets` | off | Mask secret-like values in CI output |
 | `--show-suppressed` | off | List inline-suppressed findings instead of only counting them |
+| `--changed-only` | off | For JSON or NDJSON, replace unchanged file envelopes with one scanned manifest |
 | `--allow-empty` | off | Succeed when no files were diffed |
 | `--explain` | off | Add model-generated narration of the masked diff; advisory, never affects the exit code. See [explain.md](explain.md) |
 | `--explain-dry-run` | off | Print the narration request `--explain` would send (to stderr), and send nothing |
