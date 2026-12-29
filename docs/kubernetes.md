@@ -64,7 +64,7 @@ jobs:
   rendered-diff:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with: { fetch-depth: 0 }
       - uses: azure/setup-helm@v4
 
@@ -76,7 +76,7 @@ jobs:
       - name: Render head
         run: helm template api ./charts/api -f values/prod.yaml > /tmp/head.yaml
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: '20' }
       - run: npx flecto compare /tmp/base.yaml /tmp/head.yaml
              --policies kubernetes --fail-on error --format github-annotations
