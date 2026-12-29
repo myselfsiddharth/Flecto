@@ -3,7 +3,7 @@ import yaml from 'js-yaml';
 
 import { isArmoredAgeFile } from './encrypted.js';
 import { isEnvFilename, isIniFilename, stripJsonComments, yamlDocumentKeys } from './parser.js';
-import { ASSIGNMENT_RE, FLAG_RE } from './differ.js';
+import { ASSIGNMENT_RE, FLAG_RE, composeVolumeTarget } from './differ.js';
 
 /**
  * Where a config path lives in the source text (#142).
@@ -255,6 +255,12 @@ function itemByIdentity(items, quoted, arrayIdKey) {
       if (typeof item.value !== 'string') continue;
       const key = ASSIGNMENT_RE.exec(item.value)?.[1] ?? FLAG_RE.exec(item.value)?.[1];
       if (key === target) matches.add(item);
+    }
+  }
+  // A Compose service's `volumes` is keyed by mount target (#283).
+  if (matches.size === 0 && !arrayIdKey) {
+    for (const item of items) {
+      if (composeVolumeTarget(item.value) === target) matches.add(item);
     }
   }
   return matches.size === 1 ? [...matches][0] : null;

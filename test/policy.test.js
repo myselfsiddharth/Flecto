@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import {
   evaluatePolicies, highestSeverity, mergeFindings, loadPack, listBuiltinPackIds,
 } from '../src/policy.js';
+import { diffTrees } from '../src/differ.js';
+import { parseContent } from '../src/parser.js';
 
 async function evaluateCustomPack(rules, changes) {
   const cwd = mkdtempSync(join(tmpdir(), 'flecto-policy-'));
@@ -375,6 +377,83 @@ describe('policy engine', () => {
       'compose-sensitive-host-bind',
       'compose-sensitive-host-bind',
     ]);
+  });
+
+  test('Compose bind rules fire on volumes the differ keys by mount target, from YAML (#283)', async () => {
+    const before = [
+      'services:',
+      '  app:',
+      '    image: app:1',
+      '    volumes:',
+      '      - ./src:/app/src',
+      '      - ./data:/app/data',
+      '      - type: bind',
+      '        source: ./config',
+      '        target: /host',
+      '',
+    ].join('\n');
+    const after = [
+      'services:',
+      '  app:',
+      '    image: app:1',
+      '    volumes:',
+      '      - ./data:/app/data',
+      '      - /var/run/docker.sock:/var/run/docker.sock',
+      '      - type: bind',
+      '        source: /etc',
+      '        target: /host',
+      '',
+    ].join('\n');
+    const events = diffTrees(parseContent('docker-compose.yml', before), parseContent('docker-compose.yml', after));
+    assert.deepEqual(events.map((e) => `${e.type} ${e.path}`).sort(), [
+      'added services.app.volumes["/var/run/docker.sock"]',
+      'changed services.app.volumes["/host"].source',
+      'removed services.app.volumes["/app/src"]',
+    ]);
+    const findings = await evaluatePolicies(events, { policies: ['compose'] });
+    assert.deepEqual(findings.map((finding) => [finding.id, finding.path]), [
+      ['compose-docker-socket-bind', 'services.app.volumes["/var/run/docker.sock"]'],
+      ['compose-sensitive-host-bind', 'services.app.volumes["/host"].source'],
+    ]);
+  });
+
+  describe('the compose pack looks inside a mount or service added whole (#285)', () => {
+    const compose = (body) => `services:\n  app:\n    image: app:1\n${body}`;
+    const findings = async (before, after) => {
+      const events = diffTrees(parseContent('docker-compose.yml', before), parseContent('docker-compose.yml', after));
+      return (await evaluatePolicies(events, { policies: ['compose'] })).map((finding) => finding.id);
+    };
+    const longForm = (source, target) => `      - type: bind\n        source: ${source}\n        target: ${target}\n`;
+
+    test('a long-form mount retargeted to the Docker socket', async () => {
+      assert.deepEqual(
+        await findings(compose(`    volumes:\n${longForm('./cfg', '/cfg')}`), compose(`    volumes:\n${longForm('/var/run/docker.sock', '/var/run/docker.sock')}`)),
+        ['compose-docker-socket-bind'],
+      );
+    });
+
+    test('a long-form socket mount inserted before an existing one', async () => {
+      assert.deepEqual(
+        await findings(
+          compose(`    volumes:\n${longForm('./cfg', '/cfg')}`),
+          compose(`    volumes:\n${longForm('/var/run/docker.sock', '/var/run/docker.sock')}${longForm('./cfg', '/cfg')}`),
+        ),
+        ['compose-docker-socket-bind'],
+      );
+    });
+
+    test('a long-form mount retargeted to /etc', async () => {
+      assert.deepEqual(
+        await findings(compose(`    volumes:\n${longForm('./cfg', '/cfg')}`), compose(`    volumes:\n${longForm('/etc', '/host-etc')}`)),
+        ['compose-sensitive-host-bind'],
+      );
+    });
+
+    test('a whole new privileged service fires, and an unprivileged one does not', async () => {
+      const base = compose('');
+      assert.deepEqual(await findings(base, `${base}  ops:\n    image: ops:1\n    privileged: true\n`), ['compose-privileged-service']);
+      assert.deepEqual(await findings(base, `${base}  ops:\n    image: ops:1\n    privileged: false\n`), []);
+    });
   });
 
   test('Compose bind rules ignore other fields of a keyed volume (#247)', async () => {

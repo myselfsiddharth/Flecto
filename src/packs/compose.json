@@ -1,5 +1,6 @@
 {
   "id": "compose",
+  "expandSubtrees": true,
   "rules": [
     {
       "id": "compose-privileged-service",

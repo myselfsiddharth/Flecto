@@ -426,6 +426,75 @@ function assignmentMaps(before, after) {
   return null;
 }
 
+// A Compose service's `volumes` list: `services.<name>.volumes`, with no list
+// index in between. Kubernetes `spec.volumes` and other lists called `volumes`
+// don't start at `services`, so they keep their own diff.
+const COMPOSE_VOLUMES_PATH = /^services\.[^[\]]+\.volumes$/;
+
+// The mode after a short-form target: `ro`, `rw`, `z`, `Z`, `nocopy`, `ro,z` ...
+const VOLUME_MODE_RE = /^[A-Za-z]+(?:,[A-Za-z]+)*$/;
+
+/**
+ * The container path a Compose `volumes` item mounts at, or null when the item
+ * doesn't parse as one.
+ *
+ * - `./src:/app/src`, `./src:/app/src:ro`, `named:/data`: the second field.
+ * - `/data` (an anonymous volume): the item itself.
+ * - `{ type: bind, source: ./src, target: /app/src }` (long form): `target`.
+ * - `C:\src:/app/src`: the drive-letter colon belongs to the source, so the
+ *   target is still `/app/src`.
+ *
+ * A short-form target must be an absolute container path, so `/data:ro` (a
+ * mode in the target's place) and anything with more fields don't parse.
+ * @param {unknown} item
+ * @returns {string | null}
+ */
+export function composeVolumeTarget(item) {
+  if (isPlainObject(item)) {
+    return typeof item.target === 'string' && item.target !== '' ? item.target : null;
+  }
+  if (typeof item !== 'string') return null;
+  const drive = /^[A-Za-z]:[\\/]/.test(item) ? item.slice(0, 2) : '';
+  const fields = item.slice(drive.length).split(':');
+  fields[0] = drive + fields[0];
+  if (fields.length > 3 || (fields.length === 3 && !VOLUME_MODE_RE.test(fields[2]))) return null;
+  const target = fields.length === 1 ? fields[0] : fields[1];
+  return target.startsWith('/') ? target : null;
+}
+
+/**
+ * Key a Compose service's `volumes` by mount target, or return null when the
+ * list isn't one or an item doesn't parse or two items share a target. Diffed
+ * by position, one removed mount paired every later mount with an unrelated one
+ * (pavlof01/jslab#58); keyed, it is one `removed volumes["/app/src"]`.
+ * @param {unknown[]} items
+ * @returns {Map<string, { value: unknown, index: number }> | null}
+ */
+function composeVolumeMap(items) {
+  /** @type {Map<string, { value: unknown, index: number }>} */
+  const map = new Map();
+  for (let i = 0; i < items.length; i++) {
+    const target = composeVolumeTarget(items[i]);
+    if (target === null || map.has(target)) return null;
+    map.set(target, { value: items[i], index: i });
+  }
+  return map;
+}
+
+/**
+ * Both sides are Compose service volumes that key cleanly (see composeVolumeMap).
+ * @param {unknown[]} before
+ * @param {unknown[]} after
+ * @param {string} basePath
+ * @returns {{ beforeMap: Map<string, { value: unknown, index: number }>, afterMap: Map<string, { value: unknown, index: number }> } | null}
+ */
+function composeVolumeMaps(before, after, basePath) {
+  if (!COMPOSE_VOLUMES_PATH.test(basePath)) return null;
+  const beforeMap = composeVolumeMap(before);
+  const afterMap = beforeMap && composeVolumeMap(after);
+  return beforeMap && afterMap ? { beforeMap, afterMap } : null;
+}
+
 /**
  * Select a configured identity key, or auto-detect id then name.
  * @param {unknown[]} before
@@ -490,7 +559,9 @@ function arraySignature(value) {
  */
 function diffArrays(before, after, basePath, events, options = {}, ancestors = newAncestors()) {
   const idKey = resolveArrayIdKey(before, after, options);
-  const assignments = !idKey && options.arrayIdentity !== false ? assignmentMaps(before, after) : null;
+  const assignments = !idKey && options.arrayIdentity !== false
+    ? composeVolumeMaps(before, after, basePath) ?? assignmentMaps(before, after)
+    : null;
 
   if (idKey || assignments) {
     const { beforeMap, afterMap } = assignments
